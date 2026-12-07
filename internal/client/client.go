@@ -101,6 +101,13 @@ func newWAClient(device *wmstore.Device, logger waLog.Logger, redactor *security
 	wa := whatsmeow.NewClient(device, redactingLogger{inner: logger, redactor: redactor})
 	// whatsmeow reads this during sync; configure it before Connect and never toggle it.
 	wa.EmitAppStateEventsOnFullSync = true
+	// WhatsApp delivers some messages to linked devices only as an "unavailable"
+	// placeholder (seen with businesses on the WhatsApp Business Platform) or
+	// one this device cannot decrypt. With this set, whatsmeow asks the primary
+	// phone to resend the content, which then arrives as an ordinary
+	// *events.Message. Without it those messages are dropped. mautrix-whatsapp
+	// enables the same option (pkg/connector/client.go).
+	wa.AutomaticMessageRerequestFromPhone = true
 	configureMediaDownloads(wa)
 	return wa
 }

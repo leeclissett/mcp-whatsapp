@@ -73,7 +73,8 @@ func (c *Client) StartEventHandler() {
 		case *events.Receipt:
 			c.handleReadReceipt(wa.Store, v)
 		case *events.UndecryptableMessage:
-			c.log.Warnf("Undecryptable message from %s", c.redactor.JID(v.Info.Sender.String()))
+			c.log.Warnf("Undecryptable message from %s (unavailable: %t, type: %q); asking the phone to resend it",
+				c.redactor.JID(v.Info.Sender.String()), v.IsUnavailable, v.UnavailableType)
 		default:
 			c.log.Debugf("Unhandled event type: %T", v)
 		}

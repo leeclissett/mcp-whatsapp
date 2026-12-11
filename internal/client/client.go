@@ -84,6 +84,9 @@ type Client struct {
 	// tests.
 	recovery   *recoveryTracker
 	recoveryID func() types.MessageID
+	// webhook announces new incoming messages in listed chats (see
+	// webhook.go); nil when WHATSAPP_MCP_WEBHOOK_URL is unset.
+	webhook *webhookSender
 }
 
 // newWAClient creates the whatsmeow client for device. whatsmeow logs through
@@ -221,6 +224,14 @@ func New(ctx context.Context, cfg Config) (*Client, error) {
 		c.linkPreview = newLinkPreviewer(security.IsPublicAddr)
 	}
 	c.bindOwner(ctx, wa, c.store)
+	// A bad webhook setting must not take WhatsApp access down with it:
+	// warn and run without the webhook.
+	if hook, err := newWebhookSender(webhookConfigFromEnv(), logger.Warnf); err != nil {
+		logger.Warnf("Webhook disabled: %v", err)
+	} else if hook != nil {
+		c.webhook = hook
+		logger.Infof("Webhook enabled for %d chats", len(hook.cfg.Chats))
+	}
 	keepContainer = true
 	return c, nil
 }

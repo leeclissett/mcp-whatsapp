@@ -93,6 +93,9 @@ type Client struct {
 	sendAppState  func(context.Context, appstate.PatchInfo) error
 	waSend        func(context.Context, types.JID, *waProto.Message, ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error)
 	fetchAppState func(context.Context, appstate.WAPatchName, bool, bool) error
+	// webhook announces new incoming messages in listed chats (see
+	// webhook.go); nil when WHATSAPP_MCP_WEBHOOK_URL is unset.
+	webhook *webhookSender
 }
 
 // newWAClient creates the whatsmeow client for device. whatsmeow logs through
@@ -236,6 +239,14 @@ func New(ctx context.Context, cfg Config) (*Client, error) {
 		transcribeCfg:    transcribe.ConfigFromEnv(),
 	}
 	c.configurePairOwner(ctx)
+	// A bad webhook setting must not take WhatsApp access down with it:
+	// warn and run without the webhook.
+	if hook, err := newWebhookSender(webhookConfigFromEnv(), logger.Warnf); err != nil {
+		logger.Warnf("Webhook disabled: %v", err)
+	} else if hook != nil {
+		c.webhook = hook
+		logger.Infof("Webhook enabled for %d chats", len(hook.cfg.Chats))
+	}
 	c.isConnected = func() bool { return c.waClient().IsConnected() }
 	c.waSend = func(ctx context.Context, to types.JID, msg *waProto.Message, extra ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error) {
 		return c.waClient().SendMessage(ctx, to, msg, extra...)

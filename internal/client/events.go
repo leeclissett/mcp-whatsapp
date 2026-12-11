@@ -229,6 +229,7 @@ func (c *Client) handleMessage(msg *events.Message) {
 		return
 	}
 	c.queueArchive(ctx, nm, 0)
+	c.notifyWebhook(msg.Info.Chat.String(), nm.chatJID, nm.msg.ID, msg.Info.Timestamp, msg.Info.IsFromMe, nm.msg.MediaType != "")
 	if pollOptions != nil {
 		c.replayPendingPollVotes([]string{msg.Info.Chat.String()})
 	}
